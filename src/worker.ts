@@ -33,7 +33,7 @@ export function createActivation(
     activeService = service
 
     orca.panels.handle('namer.getState', async (input) =>
-      service.getSnapshot(input?.refresh ?? true, input?.locale)
+      service.getSnapshot(input?.refresh ?? false, input?.locale)
     )
     orca.panels.handle('namer.renameSession', async (input) =>
       service.renameSessionById(input.sessionId, input.trigger ?? 'manual')

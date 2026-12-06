@@ -270,4 +270,65 @@ describe('worker', () => {
     assert.deepEqual(worker.refusals, [])
     await worker.deactivate()
   })
+
+  test('reloaded storage history with successful entries contains zero undefined JSON fields', async () => {
+    const fake = createFakeBridge({ agents: [], transcripts: {} })
+    const host = mockHost({
+      storage: {
+        renameHistory: [
+          {
+            id: 'h-ok-1',
+            sessionId: 'chat-1',
+            kind: 'chat',
+            agent: 'antigravity',
+            workspace: 'orca_plugin',
+            oldTitle: 'Antigravity Chat',
+            newTitle: '开发智能对话命名插件',
+            trigger: 'auto',
+            engine: 'OpenAI 兼容 · deepseek/deepseek-v4.1-flash',
+            durationMs: 2800,
+            timestamp: 1796564000000,
+            ok: true
+          }
+        ]
+      },
+      results: {
+        'workspace.readContext': null,
+        'secrets.protection': { status: 'os-keyring' },
+        'statusBar.update': { ok: true }
+      }
+    })
+
+    const worker = await mountWorker(
+      {
+        default: createActivation({
+          bridge: fake.bridge,
+          debounceMs: 0,
+          sweepIntervalMs: 0
+        }),
+        deactivate
+      },
+      { host }
+    )
+
+    const snap = await worker.request('namer.getState', { refresh: false })
+    assert.equal(snap.history.length, 1)
+    assert.equal('error' in snap.history[0], false)
+
+    // Recursively verify no property value is undefined (strict JSON IPC requirement)
+    const assertStrictJson = (val: unknown, path = 'root'): void => {
+      assert.notEqual(val, undefined, `Found undefined at ${path}`)
+      if (Array.isArray(val)) {
+        val.forEach((item, i) => assertStrictJson(item, `${path}[${i}]`))
+      } else if (val && typeof val === 'object') {
+        for (const [k, v] of Object.entries(val)) {
+          assertStrictJson(v, `${path}.${k}`)
+        }
+      }
+    }
+    assertStrictJson(snap)
+
+    assert.deepEqual(worker.refusals, [])
+    await worker.deactivate()
+  })
 })

@@ -146,4 +146,21 @@ describe('panel', () => {
     assert.deepEqual(view.warnings, [])
     assert.deepEqual(view.refusals, [])
   })
+
+  test('shows error callout with retry button instead of infinite spinner when getState fails', async () => {
+    const host = mockHost({
+      requests: {
+        'namer.getState': () => {
+          throw new Error('simulated worker failure')
+        }
+      }
+    })
+
+    view = await mount(panel, { host, locale: 'zh-CN' })
+    assert.ok(view.find({ type: 'Callout' }))
+    assert.ok(view.find({ text: /simulated worker failure/ }))
+    assert.ok(view.find({ text: '刷新会话列表' }))
+    assert.deepEqual(view.errors, [])
+    assert.deepEqual(view.refusals, [])
+  })
 })

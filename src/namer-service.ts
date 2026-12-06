@@ -141,7 +141,7 @@ function parseHistory(raw: JsonValue | null): HistoryEntry[] {
   for (const item of raw) {
     if (!isPlainObject(item)) continue
     if (typeof item.id !== 'string' || typeof item.sessionId !== 'string') continue
-    items.push({
+    const entry: HistoryEntry = {
       id: item.id,
       sessionId: item.sessionId,
       kind: item.kind === 'terminal' ? 'terminal' : 'chat',
@@ -158,13 +158,27 @@ function parseHistory(raw: JsonValue | null): HistoryEntry[] {
           ? item.trigger
           : 'manual',
       engine: typeof item.engine === 'string' ? item.engine : '',
-      durationMs: typeof item.durationMs === 'number' ? item.durationMs : 0,
-      timestamp: typeof item.timestamp === 'number' ? item.timestamp : 0,
-      ok: item.ok === true,
-      error: typeof item.error === 'string' ? item.error : undefined
-    })
+      durationMs:
+        typeof item.durationMs === 'number' && Number.isFinite(item.durationMs)
+          ? item.durationMs
+          : 0,
+      timestamp:
+        typeof item.timestamp === 'number' && Number.isFinite(item.timestamp)
+          ? item.timestamp
+          : 0,
+      ok: item.ok === true
+    }
+    if (typeof item.error === 'string') {
+      entry.error = item.error
+    }
+    items.push(entry)
   }
   return items.slice(0, MAX_HISTORY_ENTRIES)
+}
+
+/** Strips any accidental undefined / non-finite fields so Orca's strict JSON IPC never rejects a payload. */
+function toStrictJson<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T
 }
 
 export class NamerService {
@@ -264,6 +278,10 @@ export class NamerService {
     await this.updateStatusBar()
 
     if (this.sweepIntervalMs > 0 && !this.disposed) {
+      // Warm up live session list in the background so opening the panel feels instant
+      void this.refreshLiveAgents().then(() => {
+        if (!this.disposed) this.broadcastSnapshot()
+      })
       this.sweepTimer = setInterval(() => {
         if (!this.disposed) {
           void this.sweepForUnnamed()
@@ -1064,6 +1082,10 @@ export class NamerService {
     }
     if (refresh || this.lastRefreshedAt === 0) {
       await this.refreshLiveAgents()
+    } else if (this.nowFn() - this.lastRefreshedAt > 8_000) {
+      void this.refreshLiveAgents().then(() => {
+        if (!this.disposed) this.broadcastSnapshot()
+      })
     }
     return this.buildSnapshot()
   }
@@ -1112,7 +1134,7 @@ export class NamerService {
         return b.updatedAt - a.updatedAt
       })
 
-    return {
+    return toStrictJson({
       settings: this.settings,
       hasApiKey: this.hasApiKey,
       secretsProtection: this.secretsProtection,
@@ -1123,7 +1145,7 @@ export class NamerService {
       cliError: this.cliError,
       focusedWorkspace: this.focusedWorkspace,
       lastRefreshedAt: this.lastRefreshedAt
-    }
+    })
   }
 
   private broadcastSnapshot(): void {

@@ -457,9 +457,12 @@ export function setup(ctx: PanelContext): void {
   )
 
   void plugin
-    .request('namer.getState', { refresh: true, locale: env.locale }, { signal: ctx.signal })
+    .request('namer.getState', { refresh: false, locale: env.locale }, { signal: ctx.signal })
     .then((data) => {
-      if (!ctx.signal.aborted) applySnapshot(data)
+      if (!ctx.signal.aborted) {
+        set(bannerAtom, null)
+        applySnapshot(data)
+      }
     })
     .catch((err) => {
       if (!ctx.signal.aborted) {
@@ -1009,6 +1012,27 @@ export default function Panel() {
   const m = getMessages(locale)
 
   if (!snap) {
+    if (banner) {
+      return (
+        <Stack gap="sm">
+          <Heading level={2}>{m.appTitle}</Heading>
+          <Callout tone={banner.tone} title={banner.title}>
+            <Stack gap="xs">
+              <Text size="xs">{banner.message}</Text>
+              <Button
+                size="xs"
+                variant="outline"
+                icon="refresh"
+                disabled={refreshing}
+                onPress={() => void refreshState(true)}
+              >
+                {m.refreshLabel}
+              </Button>
+            </Stack>
+          </Callout>
+        </Stack>
+      )
+    }
     return (
       <Stack gap="md" align="center">
         <Spinner label={m.loadingSpinner} />

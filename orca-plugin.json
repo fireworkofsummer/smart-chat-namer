@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "smart-chat-namer",
   "name": "Smart Chat Namer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "AI-powered conversation naming for Orca native chats and terminal agents. Supports OpenAI, DeepSeek, OpenRouter, Gemini, Anthropic, Ollama, and local agent CLIs with automatic Windows/macOS proxy detection and ZH/EN UI.",
   "author": {
     "name": "fireworkofsummer",
