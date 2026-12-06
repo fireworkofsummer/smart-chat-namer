@@ -1,0 +1,277 @@
+{
+  "manifestVersion": 2,
+  "id": "smart-chat-namer",
+  "name": "Smart Chat Namer",
+  "version": "1.0.0",
+  "description": "AI-powered conversation naming for Orca native chats and terminal agents. Supports OpenAI, DeepSeek, OpenRouter, Gemini, Anthropic, Ollama, and local agent CLIs with automatic Windows/macOS proxy detection and ZH/EN UI.",
+  "author": {
+    "name": "fireworkofsummer",
+    "url": "https://github.com/fireworkofsummer"
+  },
+  "repository": "https://github.com/fireworkofsummer/smart-chat-namer",
+  "homepage": "https://github.com/fireworkofsummer/smart-chat-namer",
+  "license": "MIT",
+  "icon": "assets/icon.png",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "capabilities": [
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "secrets:own"
+    },
+    {
+      "kind": "notifications:show"
+    }
+  ],
+  "contributes": {
+    "panels": [
+      {
+        "id": "smart-chat-namer",
+        "title": "Smart Chat Namer",
+        "icon": "lightbulb",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "events": [
+      {
+        "on": "agent.status.changed"
+      },
+      {
+        "on": "workspace.changed"
+      }
+    ],
+    "commands": [
+      {
+        "id": "smartChatNamer.renameCurrent",
+        "title": "Smart Chat Namer: Rename Current Conversation",
+        "when": "workspace"
+      },
+      {
+        "id": "smartChatNamer.renameAll",
+        "title": "Smart Chat Namer: Rename All Unnamed Conversations",
+        "when": "global"
+      },
+      {
+        "id": "smartChatNamer.toggleAuto",
+        "title": "Smart Chat Namer: Toggle Auto-Naming",
+        "when": "global"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "smartChatNamer.renameCurrent",
+        "key": "Mod+Alt+R",
+        "when": "workspace"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "status",
+        "text": "Namer",
+        "icon": "lightbulb",
+        "tone": "neutral",
+        "tooltip": "Smart Chat Namer — Click to rename current conversation",
+        "command": "smartChatNamer.renameCurrent"
+      }
+    ],
+    "settings": [
+      {
+        "key": "uiLanguage",
+        "title": "Plugin UI Language",
+        "description": "Follow Orca's UI language automatically, or force Simplified Chinese / English.",
+        "type": "string",
+        "enum": [
+          "auto",
+          "zh",
+          "en"
+        ],
+        "enumLabels": [
+          "Auto (Follow Orca Language)",
+          "简体中文",
+          "English"
+        ],
+        "default": "auto"
+      },
+      {
+        "key": "autoRename",
+        "title": "Auto-Rename After First Turn",
+        "description": "Automatically generate a concise title after the first completed turn without overwriting manually renamed tabs.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "renameChats",
+        "title": "Rename Native Chat Tabs",
+        "description": "Automatically rename Orca native chat tabs (Antigravity, Claude, Codex Chat, etc.).",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "renameTerminals",
+        "title": "Rename Terminal Agent Tabs",
+        "description": "Automatically rename terminal tabs running coding agents (Claude Code, Codex, Pi, etc.).",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "backend",
+        "title": "Title Generation Engine",
+        "description": "Use a fast custom LLM API (API key encrypted in OS keyring) or an installed local agent CLI.",
+        "type": "string",
+        "enum": [
+          "api",
+          "cli"
+        ],
+        "enumLabels": [
+          "Custom LLM API (Recommended)",
+          "Local Agent CLI (No API Key)"
+        ],
+        "default": "api"
+      },
+      {
+        "key": "apiProvider",
+        "title": "API Protocol",
+        "description": "Wire protocol used when Title Generation Engine is set to Custom LLM API.",
+        "type": "string",
+        "enum": [
+          "openai-compatible",
+          "anthropic",
+          "gemini"
+        ],
+        "enumLabels": [
+          "OpenAI-Compatible (OpenAI / DeepSeek / OpenRouter / Ollama)",
+          "Anthropic Messages API",
+          "Google Gemini API"
+        ],
+        "default": "openai-compatible"
+      },
+      {
+        "key": "apiBaseUrl",
+        "title": "API Base URL",
+        "description": "Base URL of your LLM API endpoint (e.g. https://api.openai.com/v1, https://api.deepseek.com/v1, https://openrouter.ai/api/v1, http://127.0.0.1:11434/v1).",
+        "type": "string",
+        "default": "https://api.openai.com/v1",
+        "placeholder": "https://api.openai.com/v1"
+      },
+      {
+        "key": "apiModel",
+        "title": "API Model",
+        "description": "Fast, lightweight model ID for title summarization (e.g. gpt-6-luna, deepseek-chat, deepseek/deepseek-v4.1-flash, gemini-4-hydrogen, claude-haiku-5-5).",
+        "type": "string",
+        "default": "gpt-6-luna",
+        "placeholder": "gpt-6-luna"
+      },
+      {
+        "key": "proxyUrl",
+        "title": "HTTP Proxy URL (Optional)",
+        "description": "Leave blank to auto-detect HTTPS_PROXY/HTTP_PROXY env vars and Windows/macOS system proxy, or enter an explicit URL such as http://127.0.0.1:10808.",
+        "type": "string",
+        "default": "",
+        "placeholder": "Auto-detect system proxy"
+      },
+      {
+        "key": "cliAgent",
+        "title": "Local Agent CLI",
+        "description": "Installed CLI tool used when Title Generation Engine is set to Local Agent CLI.",
+        "type": "string",
+        "enum": [
+          "codex",
+          "claude",
+          "pi"
+        ],
+        "enumLabels": [
+          "Codex CLI (codex exec)",
+          "Claude Code CLI (claude -p)",
+          "Pi CLI (pi -p)"
+        ],
+        "default": "codex"
+      },
+      {
+        "key": "cliModel",
+        "title": "Local CLI Model Override",
+        "description": "Optional model flag passed to the local CLI. Leave empty to use the CLI's default model.",
+        "type": "string",
+        "default": "",
+        "placeholder": "Leave blank for CLI default"
+      },
+      {
+        "key": "titleStyle",
+        "title": "Title Style",
+        "description": "Default formatting style for generated conversation titles.",
+        "type": "string",
+        "enum": [
+          "concise",
+          "emoji",
+          "zh",
+          "en"
+        ],
+        "enumLabels": [
+          "Follow Conversation Language · Concise",
+          "Follow Conversation Language · Emoji Prefix",
+          "Always Chinese · Concise",
+          "Always English · Concise"
+        ],
+        "default": "concise"
+      },
+      {
+        "key": "maxTitleLength",
+        "title": "Max Title Length",
+        "description": "Maximum character length of generated titles.",
+        "type": "integer",
+        "default": 36,
+        "minimum": 8,
+        "maximum": 80
+      },
+      {
+        "key": "customSystemPrompt",
+        "title": "Custom System Prompt",
+        "description": "Optional extra instructions for title generation. Leave empty to use the built-in style prompt.",
+        "type": "string",
+        "default": "",
+        "multiline": true,
+        "maxLength": 2000,
+        "placeholder": "Optional custom naming instructions..."
+      },
+      {
+        "key": "timeoutSeconds",
+        "title": "Generation Timeout (Seconds)",
+        "description": "Maximum seconds to wait for the LLM API or local CLI before aborting.",
+        "type": "integer",
+        "default": 25,
+        "minimum": 5,
+        "maximum": 120
+      },
+      {
+        "key": "notifyOnError",
+        "title": "Notify on Naming Failure",
+        "description": "Show a desktop notification if automatic naming fails.",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "orcaCliPath",
+        "title": "Orca CLI Path Override",
+        "description": "Optional absolute path to the orca executable. Leave empty for automatic detection.",
+        "type": "string",
+        "default": "",
+        "placeholder": "Auto-detect"
+      }
+    ]
+  }
+}
